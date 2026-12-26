@@ -72,6 +72,17 @@ static func decimal_sign() -> String:
 	return _languages[_active]["decimal"] if _languages.has(_active) else ","
 
 
+## Fassung einer Bild- oder Filmdatei in der eigenen Sprache: „…/bild.webp“ → „…/en/bild.webp“, wenn es die
+## Datei gibt, sonst path selbst. Vorschaubilder und Lade-Clips mit lesbarem Text (docs/sprachen.md, „Bilder
+## und Filme“).
+static func localized(path: String) -> String:
+	if _active != ORIGINAL:
+		var own := path.get_base_dir().path_join(_active).path_join(path.get_file())
+		if ResourceLoader.exists(own):
+			return own
+	return path
+
+
 # --- Auswählen ----------------------------------------------------------------
 
 ## Zeigt ab jetzt alles in dieser Sprache (Unbekanntes: Deutsch). Wirkt sofort, siehe docs/sprachen.md.

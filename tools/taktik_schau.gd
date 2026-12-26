@@ -3,6 +3,7 @@ extends Node
 ##   godot --path . --fixed-fps 20 res://tools/taktik_schau.tscn -- --bilder ORDNER [--groessen 1280x720,1024x768]
 ##       [--film] statt der Bilder die Einzelbilder für den Lade-Clip: bild_0000.png … und zeiten.txt, dann mit
 ##       tools/lade_clip_film.gd zum Film (so wie in tools/lade_clips.sh). Dazu --fixed-fps 12 --resolution 960x540
+##       [--lang en] Anzeigen in dieser Sprache (docs/sprachen.md)
 ## Speichert einkauf_BxH.png (Runde 1), fundstueck_BxH.png (Runde 2), kampf_SEKUNDEN.png, huhn.png, ergebnis.png
 ## und symbole.png (alle Symbole).
 
@@ -21,6 +22,7 @@ var _game: Node3D
 
 
 func _ready() -> void:
+	Languages.apply(CmdLine.get_value("lang", Languages.ORIGINAL))
 	get_tree().node_added.connect(VisualStyle.on_node_added)
 	PartyTheme.install()
 	get_tree().node_added.connect(PartyTheme.on_node_added)

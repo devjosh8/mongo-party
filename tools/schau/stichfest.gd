@@ -118,6 +118,7 @@ static func _bid(game: Minigame, id: int) -> void:
 
 
 static func _picture(game: Minigame, name: String) -> void:
+	game.get_viewport().warp_mouse(Vector2(2, 2)) # sonst steht die Regel der Karte unter der Maus im Bild
 	var hands := {
 		"tisch": [], "springflut": ["gold 8", "crab 11", "rocket", "anchor 9", "palm 12", "shell 7", "cannon", "gold 3"],
 		"ebbe": ["rocket"], "drehwind": ["crab 12", "crab 7", "gold 9", "palm 10"],

@@ -8,6 +8,7 @@ extends Node
 ##   --clip-start S      so viele Sekunden nach „Los!“ beginnen (Standard 4)
 ##   --clip-dauer S      so lange aufnehmen (Standard 5)
 ##   --clip-leicht       ohne SSAO zeichnen (schneller)
+##   --ohne-text         ohne Anzeigen und Schilder (tools/ohne_text.gd)
 
 const CmdLine := preload("res://core/cmdline.gd")
 const MainScene := preload("res://core/main.tscn")
@@ -34,6 +35,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if not CmdLine.has_flag("clip"):
 		return # Mitspieler-Bot
+	if CmdLine.has_flag("ohne-text"):
+		add_child(preload("res://tools/ohne_text.gd").new())
 	_dir = CmdLine.get_value("clip", "user://clip")
 	DirAccess.make_dir_recursive_absolute(_dir)
 	var start := CmdLine.get_value("clip-start", "4").to_float()

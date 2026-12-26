@@ -20,6 +20,8 @@
 #           FPS (Bilder je Sekunde im Film, Standard 12; Software-Grafik nimmt bei 960×540 rund 8 auf),
 #           ROH (Ordner für Rohbilder, Standard: Temp-Ordner), NUR_ROH=1 (keinen Film machen),
 #           ZIEL (Ordner für die Filme, Standard assets/ladeclips),
+#           SPRACHE (z. B. en): Anzeigen und Inhalte in dieser Sprache, Filme nach assets/ladeclips/en (docs/sprachen.md),
+#           OHNE_TEXT=1: ohne Anzeigen und Schilder, damit ein Clip für alle Sprachen reicht,
 #           ZEITLUPE (Standard 1): Alle Spiele-Prozesse laufen so viel langsamer (Uhr per libfaketime,
 #           Pfad in FAKETIME_LIB). Software-Grafik schafft echt nur ~8 Bilder/s; mit ZEITLUPE=10 sind es
 #           in Spielzeit ~70, genug für Filme mit 60 Bildern/s (tools/render_preview.sh nutzt das).
@@ -96,6 +98,8 @@ AUFLOESUNG=${AUFLOESUNG:-960x540}
 FPS=${FPS:-12}
 TMPBASE=${TMPDIR:-/tmp}
 ROH=$(realpath -m "${ROH:-$(mktemp -d "$TMPBASE/ladeclips.XXXXXX")}")
+SPRACHE=${SPRACHE:-de}
+[ "$SPRACHE" = de ] || ZIEL=${ZIEL:-assets/ladeclips/$SPRACHE}
 ZIEL=$(realpath -m "${ZIEL:-assets/ladeclips}")
 ZEITLUPE=${ZEITLUPE:-1}
 # Zeitlupe: Godot und ENet lesen die Uhr über libc, libfaketime lässt sie langsamer laufen. Alle
@@ -145,7 +149,7 @@ aufnehmen() {
 	timeout -k 5 "$(echt 240)" "${LANGSAM[@]}" godot --path . --audio-driver Dummy --rendering-method mobile --resolution "$AUFLOESUNG" \
 		res://tools/lade_clip.tscn -- --no-intro --host --port "$PORT" --name Alex --bot --auto-ready \
 		--auto-start $((bots + 1)) --rounds 1 --quick --minigame "$game" ${mutation:+--mutation "$mutation"} \
-		--clip "$out" --clip-start "$start" --clip-dauer "$DAUER" "$@" \
+		--clip "$out" --clip-start "$start" --clip-dauer "$DAUER" --lang "$SPRACHE" --server-lang "$SPRACHE" ${OHNE_TEXT:+--ohne-text} "$@" \
 		> "$out/host.log" 2>&1 &
 	host=$!
 	# Erst wenn der Host seine Lobby hat, sonst laufen die Bots in die Zeitüberschreitung
@@ -198,8 +202,8 @@ while read -r spec bots start extra; do
 	fi
 	grep "Clip:" "$out/host.log"
 	[ -n "$NUR_ROH" ] && continue
-	if film "$out" "$ZIEL/$name.ogv"; then
-		echo "   $ZIEL/$name.ogv: $(($(stat -c %s "$ZIEL/$name.ogv") / 1024)) KB"
+	if film "$out" "$ZIEL/$name$ENDUNG.ogv"; then
+		echo "   $ZIEL/$name$ENDUNG.ogv: $(($(stat -c %s "$ZIEL/$name$ENDUNG.ogv") / 1024)) KB"
 	else
 		FEHLT+=("$spec")
 	fi

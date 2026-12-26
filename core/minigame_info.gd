@@ -85,9 +85,10 @@ func get_mutation(mutation_id: String) -> MutationInfo:
 
 
 ## Bild für das Menü des Spielleiters: assets/modi/<id>.webp, für eine Mutation
-## assets/modi/<id>-<Kennung>.webp (docs/framework.md, „Bilder im Menü“). Gibt es keins: null.
+## assets/modi/<id>-<Kennung>.webp (docs/framework.md, „Bilder im Menü“), beides zuerst aus dem Ordner der
+## eigenen Sprache (assets/modi/en/…). Gibt es keins: null.
 func get_preview(mutation_id := "") -> Texture2D:
-	var path := "res://assets/modi/%s.webp" % (id if mutation_id == "" else id + "-" + mutation_id)
+	var path := Languages.localized("res://assets/modi/%s.webp" % (id if mutation_id == "" else id + "-" + mutation_id))
 	return load(path) as Texture2D if ResourceLoader.exists(path) else null
 
 

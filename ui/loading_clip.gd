@@ -109,19 +109,27 @@ func _build(info: MinigameInfo, mutation: MutationInfo, notes: Array[String]) ->
 
 
 ## Pfad des Clips: mit Mutation deren eigener, sonst der des Minispiels, ohne Clip "". Jeweils zuerst
-## das Vorschauvideo vom Server (user://…), dann der Clip im Spiel (res://…).
+## das Vorschauvideo vom Server (user://…), dann der Clip im Spiel (res://…), beides zuerst in der eigenen
+## Sprache (Server: <Name>_en, Spiel: assets/ladeclips/en/<Name>.ogv).
 static func clip_path(info: MinigameInfo, mutation: MutationInfo) -> String:
 	var names: Array[String] = [info.id]
 	if mutation:
 		names.push_front("%s-%s" % [info.id, mutation.id])
 	var previews: Node = Engine.get_main_loop().root.get_node_or_null("PreviewVideos") if Engine.get_main_loop() is SceneTree else null
 	for video_name in names:
+		var plain := "%s%s.ogv" % [CLIP_DIR, video_name]
+		var bundled := Languages.localized(plain)
+		if Languages.active() != Languages.ORIGINAL:
+			var own: String = previews.path_for("%s_%s" % [video_name, Languages.active().to_lower()]) if previews else ""
+			if own != "":
+				return own
+			if bundled != plain:
+				return bundled
 		var cached: String = previews.path_for(video_name) if previews else ""
 		if cached != "":
 			return cached
-		var bundled := "%s%s.ogv" % [CLIP_DIR, video_name]
-		if ResourceLoader.exists(bundled):
-			return bundled
+		if ResourceLoader.exists(plain):
+			return plain
 	return ""
 
 

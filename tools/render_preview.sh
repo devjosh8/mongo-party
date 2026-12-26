@@ -24,6 +24,8 @@
 cd "$(dirname "$0")/.." || exit 1
 
 export ZIEL=${ZIEL:-build/vorschau}
+# Mit SPRACHE=en heißt die Datei wie auf dem Server erwartet: fast_typers_en.ogv
+[ "${SPRACHE:-de}" = de ] || export ENDUNG=_${SPRACHE,,}
 export DAUER=${DAUER:-6}
 export QUALITAET=${QUALITAET:-0.3}
 export AUFLOESUNG=${AUFLOESUNG:-1280x720}
