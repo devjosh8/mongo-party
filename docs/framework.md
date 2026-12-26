@@ -262,7 +262,8 @@ Einem Minispiel eine Mutation geben:
 **Bilder im Menü:** `assets/modi/<id>.webp`, für eine Mutation `assets/modi/<id>-<Kennung>.webp`
 (16:9, 640×360, um die 30 KB). Das Menü findet sie über die Kennung, einzutragen ist nichts; ohne
 Bild zeigt die Karte eine bunte Kachel mit den Anfangsbuchstaben. Der Text daneben ist die
-`description` aus der `info.tres`. So entsteht ein neues Bild:
+`description` aus der `info.tres`. Am besten ohne lesbaren Text; geht das nicht, je Sprache eine Fassung in
+`assets/modi/en/` ([sprachen.md](sprachen.md#bilder-und-filme)). So entsteht ein neues Bild:
 
 1. `tools/modus_bild.sh /tmp/bild 8300 mein_spiel 5 120` spielt den Modus mit fünf Bots und
    speichert zwölfmal Rohbilder: `hud_*.png` (wie im Spiel), `frei_*.png` (ohne
@@ -857,6 +858,7 @@ Netz oder Rundenablauf.
 | Was | Wo |
 |---|---|
 | Clips | `assets/ladeclips/<id>.ogv`, mit Mutation `<id>-<Kennung>.ogv` (Theora, 960×540, bei detailreichen Kulissen 768×432 oder 640×360, 12 Bilder/s, 4 s, höchstens 600 KB) |
+| Clips in anderer Sprache | `assets/ladeclips/en/<id>.ogv`, nur wo man den Text braucht ([sprachen.md](sprachen.md#bilder-und-filme)) |
 | Kurztexte | `assets/ladeclips/tipps.json`: `modi` je Minispiel-ID, `mutationen` je `id/Kennung` |
 | Aufnehmen | `tools/lade_clips.sh` (Liste mit Bots und Startzeit je Clip steht im Skript) |
 | Test | `tools/ladeclips_test.tscn` (läuft im Standardlauf von `tools/tests.sh`) |
@@ -899,7 +901,7 @@ Rendern: [`docs/release.md`](release.md#vorschauvideos-vom-server).
 | Was | Wo |
 |---|---|
 | Laden, prüfen, Cache | `core/preview_videos.gd` (Autoload `PreviewVideos`), Cache `user://vorschau/` |
-| Reihenfolge im Ladescreen | `LoadingClip.clip_path`: Video der Mutation vom Server, Clip der Mutation im Spiel, Video des Minispiels vom Server, Clip im Spiel, Menübild |
+| Reihenfolge im Ladescreen | `LoadingClip.clip_path`: Video der Mutation vom Server, Clip der Mutation im Spiel, Video des Minispiels vom Server, Clip im Spiel, Menübild; bei jedem Namen zuerst die [Fassung der eigenen Sprache](sprachen.md#bilder-und-filme) (`<Name>_en`, dann `en/<Name>.ogv`) |
 | Test | `tools/vorschau_test.tscn` (Spiel), `tools/vorschau_server_test.py` (Dienst, Veröffentlichen, Umschalter) |
 
 - **Wann:** Tritt man einem Server bei (`NetworkManager.joined`, nur als Client mit Bild, nicht headless und

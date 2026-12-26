@@ -17,6 +17,7 @@ extends Node
 ##   --letzte          letzte Runde der Partie (Finale) statt der ersten
 ##   --ohne-bot        die eigene Figur steht still (sonst spielt sie der Bot des Minispiels)
 ##   --ohne-anzeigen   ohne HUD
+##   --ohne-text       ohne HUD und ohne Schrift in der Welt, nur Spielernamen (tools/ohne_text.gd)
 ##   --probe           als wäre man neu: mit Probephase davor (minigames/shared/practice.gd) bzw. mit der Führung in der Runde
 ##                     (Wegweiser, Zeiger; minigames/shared/game_help.gd), sonst nie; dazu --ohne-bot
 ##   --lang en         Anzeigen in dieser Sprache (docs/sprachen.md)
@@ -64,6 +65,8 @@ func _ready() -> void:
 		CmdLine.get_args()["bot"] = ""
 	if CmdLine.has_flag("karte"):
 		CmdLine.get_args()["map"] = CmdLine.get_value("karte")
+	if CmdLine.has_flag("ohne-text"):
+		add_child(preload("res://tools/ohne_text.gd").new())
 	seed(1)
 	# Dieselben Knoten wie im Spiel: Minispiele hängen unter Main/World
 	var main := Node.new()

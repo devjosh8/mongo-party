@@ -104,12 +104,19 @@ func _test_files() -> void:
 		for mutation in info.mutations:
 			names.append(info.id + "-" + mutation.id)
 	var clips := 0
-	for file in DirAccess.get_files_at(LoadingClip.CLIP_DIR):
+	# Fassungen für andere Sprachen liegen im Ordner der Sprache (docs/sprachen.md, „Bilder und Filme“)
+	var files := Array(DirAccess.get_files_at(LoadingClip.CLIP_DIR))
+	for language in DirAccess.get_directories_at(LoadingClip.CLIP_DIR):
+		_check(Languages.exists(language) and language != Languages.ORIGINAL, "Ordner ohne Sprache: ladeclips/" + language)
+		for file in DirAccess.get_files_at(LoadingClip.CLIP_DIR + language):
+			_check(files.has(file), "Clip nur in einer Sprache, die Fassung für alle fehlt: %s/%s" % [language, file])
+			files.append(language + "/" + file)
+	for file: String in files:
 		if not file.ends_with(".ogv"):
 			continue
 		clips += 1
 		var path := LoadingClip.CLIP_DIR + file
-		_check(names.has(file.get_basename()), "Clip ohne Modus/Mutation: " + file)
+		_check(names.has(file.get_file().get_basename()), "Clip ohne Modus/Mutation: " + file)
 		_check(FileAccess.get_file_as_bytes(path).size() <= MAX_CLIP_BYTES, "Clip zu groß: " + file)
 		var stream := load(path) as VideoStream
 		_check(stream != null, "Clip lädt nicht: " + file)

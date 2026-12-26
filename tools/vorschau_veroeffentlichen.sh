@@ -9,7 +9,8 @@
 # Launcher sieht nur releases/latest, nie ein Pre-Release). tools/server_update.sh holt sie alle 5 Minuten
 # auf den Server, der Dienst mongo-party-vorschau gibt sie an die Spieler weiter, und die prüfen wie der
 # Server Signatur und SHA-256. Dateinamen: <Minispiel-ID>.ogv oder <Minispiel-ID>-<Mutation>.ogv
-# (erzeugen: tools/render_preview.sh). Was schon veröffentlicht ist und nicht in ORDNER liegt, bleibt.
+# (erzeugen: tools/render_preview.sh), eine Fassung für eine andere Sprache mit deren Kennung dahinter
+# (fast_typers_en.ogv, klein geschrieben, docs/sprachen.md). Was schon veröffentlicht ist und nicht in ORDNER liegt, bleibt.
 #
 # Braucht: gh (angemeldet, Schreibrecht auf das Repo), python3, openssl und den Signierschlüssel des
 # Releases (wie tools/release.sh: MONGO_PARTY_KEY oder ~/.config/mongo-party/release_key.pem).
@@ -21,7 +22,7 @@ TAG="vorschauvideos"
 KEY="${MONGO_PARTY_KEY:-$HOME/.config/mongo-party/release_key.pem}"
 
 die() { echo "FEHLER: $*" >&2; exit 1; }
-usage() { sed -n '2,15p' "${BASH_SOURCE[0]}"; }
+usage() { sed -n '2,16p' "${BASH_SOURCE[0]}"; }
 
 MODE=upload
 case "${1:-}" in
@@ -87,8 +88,12 @@ else:
         name = file[:-4]
         if not NAME.fullmatch(name):
             fail("Dateiname %s passt nicht (<Minispiel-ID>.ogv oder <ID>-<Mutation>.ogv, klein)." % file)
-        if not os.path.isdir(os.path.join(root, "minigames", name.split("-")[0])):
-            fail("Kein Minispiel %s (Ordner minigames/%s fehlt)." % (name.split("-")[0], name.split("-")[0]))
+        game = name
+        for language in os.listdir(os.path.join(root, "locale")):
+            game = game.removesuffix("_" + language.lower())
+        game = game.split("-")[0]
+        if not os.path.isdir(os.path.join(root, "minigames", game)):
+            fail("Kein Minispiel %s (Ordner minigames/%s fehlt)." % (game, game))
         path = os.path.join(folder, file)
         size = os.path.getsize(path)
         if not 0 < size <= MAX:

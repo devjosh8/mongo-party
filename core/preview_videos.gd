@@ -69,7 +69,8 @@ func _on_joined() -> void:
 		sync(network.server_address, network.DEFAULT_PORT if network.round_code != "" else network.server_port)
 
 
-## Pfad des Videos im Cache ("" = keins da). video_name: Minispiel-ID oder „ID-Mutation“.
+## Pfad des Videos im Cache ("" = keins da). video_name: Minispiel-ID oder „ID-Mutation“, die Fassung einer
+## anderen Sprache mit deren Kennung dahinter (fast_typers_en; Auswahl: LoadingClip.clip_path).
 func path_for(video_name: String) -> String:
 	return _available.get(video_name, "")
 

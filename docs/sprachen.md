@@ -12,6 +12,7 @@ Mongo Party ist auf Deutsch geschrieben. Jede weitere Sprache ist ein Ordner mit
 - [Eigene Sprache und Serversprache](#eigene-sprache-und-serversprache)
 - [Minispiele mit Sprachinhalt](#minispiele-mit-sprachinhalt)
 - [Inhalte für eine neue Sprache ergänzen](#inhalte-für-eine-neue-sprache-ergänzen)
+- [Bilder und Filme](#bilder-und-filme)
 - [Werkzeuge und Tests](#werkzeuge-und-tests)
 
 ## Neue Sprache hinzufügen
@@ -309,6 +310,36 @@ LanguageContent.path(GameManager.server_language, "spelling_bee.bin")
 `entry` nimmt eine Frage nur ganz: Fehlt ein Feld, kommt alles aus der nächsten Sprache. Übersetzt wird beim Anzeigen auf dem eigenen Rechner; über
 das Netz gehen Kennungen, keine Texte. Ein neues Sprachspiel wird in `tools/sprachen_inhalte.py` (`SHARED` oder `OWN`) eingetragen.
 
+## Bilder und Filme
+
+Menübilder (`assets/modi/`) und Lade-Clips (`assets/ladeclips/`) zeigen am besten keinen lesbaren Text, dann passt eine Datei für
+alle Sprachen. Nur wo man den Modus ohne Text nicht versteht (Wissensabfrage, Fast Typers, Karten …), gibt es je Sprache eine eigene
+Fassung. Sie liegt unter demselben Dateinamen im Ordner der Sprache, eingetragen wird nichts:
+
+| | für alle (und Deutsch) | Englisch |
+|---|---|---|
+| Menübild | `assets/modi/wissensabfrage.webp` | `assets/modi/en/wissensabfrage.webp` |
+| Lade-Clip | `assets/ladeclips/fast_typers.ogv` | `assets/ladeclips/en/fast_typers.ogv` |
+| Vorschauvideo auf dem Server | `fast_typers.ogv` | `fast_typers_en.ogv` (Kennung klein geschrieben) |
+
+Es zählt die **eigene Menüsprache**, nicht die Serversprache. Fehlt eine Fassung, kommt die Datei für alle. Im Ladescreen geht die eigene
+Sprache vor: Server, Spiel, erst dann die Fassung für alle vom Server und aus dem Spiel. Bei einer Mutation gilt zuerst ihr eigener Clip.
+Code: `Languages.localized`, `MinigameInfo.get_preview`, `LoadingClip.clip_path`.
+
+**Für eine neue Sprache** (Beispiel `fr`):
+
+1. Was fehlt, zeigt `ls assets/modi/en assets/ladeclips/en`: genau diese Dateien brauchen eine Fassung.
+2. Aufnehmen wie sonst ([Bilder im Menü](framework.md#mutationen), [Lade-Clips](framework.md#lade-clips)), dazu Anzeige und Inhalte in der Sprache:
+   `SPRACHE=fr tools/lade_clips.sh fast_typers` legt den Clip gleich nach `assets/ladeclips/fr/`; für Bilder
+   `godot --path . --fixed-fps 30 res://tools/modus_schau.tscn -- --lang fr --server-lang fr --modus <id> --zeiten 3,8 --bilder ORDNER`,
+   verkleinert auf 640×360 nach `assets/modi/fr/<id>.webp`.
+3. `godot --headless --path . --import`; Bild und `.import` (darin `compress/mode=1`) bzw. Clip und `.uid` committen.
+4. Jede Datei ansehen (kein deutsches Wort, nichts abgeschnitten), dann `tools/tests.sh sprachbilder ladeclips`.
+
+**Neue Aufnahme eines Modus:** zuerst ohne Text versuchen, `OHNE_TEXT=1 tools/lade_clips.sh <id>` blendet Anzeigen und Schilder aus (Spielernamen
+bleiben). Braucht der Modus seinen Text, alle Fassungen neu aufnehmen, sonst zeigen sie verschiedene Stände. Schilder, die im englischen Spiel ebenso heißen
+(„DEM DEUTSCHEN VOLKE“ am Reichstag), dürfen bleiben.
+
 ## Werkzeuge und Tests
 
 | Aufruf | Zweck |
@@ -325,7 +356,8 @@ Dateien unter `user://` an (auch kaputte) und wählt sie aus. `tools/sprachen_la
 in jeder übersetzten Sprache, dass in Modusauswahl, Abstimmung, Ladescreen, Spind, Shop und Battle Pass kein Name und keine
 Beschreibung abgeschnitten ist (mit `-- --bilder ORDNER` samt Bildern), auch auf Deutsch.
 `tools/sprachen_spiele_test.tscn` prüft dasselbe in den Minispielen, für die es schon eine Datei gibt ([oben](#anzeigen-eines-minispiels-übersetzen)). `tools/sprachen_lauf.sh` schickt zwei Clients
-über das echte Netz dieselben Nachrichten, einer zeigt sie deutsch, einer englisch. Alles läuft im Standardlauf.
+über das echte Netz dieselben Nachrichten, einer zeigt sie deutsch, einer englisch. `tools/sprachbilder_test.tscn` prüft, dass jeder die
+[Bilder und Filme](#bilder-und-filme) seiner Sprache sieht und sonst die vorhandenen. Alles läuft im Standardlauf.
 
 Das Zusammenspiel prüft `tools/sprach_partie_lauf.sh AUSGABEORDNER` (langer Lauf, gut zehn Minuten): eine ganze Partie mit allen sechs
 Sprachspielen auf einem englischen Server, vier Bots mit abwechselnd deutschen und englischen Menüs. Jeder schreibt jeden sichtbaren Text

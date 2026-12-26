@@ -1357,7 +1357,7 @@ func _show_event(event: Array) -> void:
 		var now := Time.get_ticks_msec()
 		_shout_level = (_shout_level + 1) % 4 if now - _shout_at < 700 else 0
 		_shout_at = now
-		Fx.shout(_arena, (caster["node"] as Node3D).position + Vector3.UP * (3.5 + _shout_level * 0.75), Rules.signature(_type_of(event[1])).name + "!", color)
+		Fx.shout(_arena, (caster["node"] as Node3D).position + Vector3.UP * (3.5 + _shout_level * 0.75), tr(Rules.signature(_type_of(event[1])).name) + "!", color)
 
 
 func _type_of(uid: int) -> String:

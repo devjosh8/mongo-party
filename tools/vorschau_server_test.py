@@ -166,8 +166,15 @@ def test_publish(tmp):
     verify = subprocess.run(["openssl", "dgst", "-sha256", "-verify", os.path.join(tmp, "pub.pem"), "-signature",
                              os.path.join(tmp, "sig"), os.path.join(tmp, "data")], capture_output=True)
     check(verify.returncode == 0, "Signatur stimmt nicht")
+    # Fassung für eine andere Sprache: Kennung hinter dem Namen, auch hinter der Mutation
+    languages = os.path.join(tmp, "sprachen")
+    os.makedirs(languages)
+    for name in ("sumo_ring_en.ogv", "flieger-flak_en.ogv"):
+        shutil.copy(CLIP, os.path.join(languages, name))
+    result = subprocess.run(["bash", PUBLISH, "--probe", languages], env=env, capture_output=True, text=True)
+    check(result.returncode == 0, "Sprachfassung wird abgelehnt: " + result.stderr)
     # Falsche Dateien werden abgelehnt
-    for bad, content in [("Sumo.ogv", None), ("gibtsnicht.ogv", None), ("sumo_ring-x.ogv", b"kein Film")]:
+    for bad, content in [("Sumo.ogv", None), ("gibtsnicht.ogv", None), ("sumo_ring_xx.ogv", None), ("sumo_ring-x.ogv", b"kein Film")]:
         other = os.path.join(tmp, "falsch_" + bad)
         os.makedirs(other)
         if content is None:

@@ -234,7 +234,7 @@ Joshs Server als `systemd --user`-Dienst `mongo-konten` auf `127.0.0.1:8791`, ö
 ### Vorschauvideos vom Server
 
 Die Videos im Ladescreen gibt es in zwei Fassungen: klein im Spiel (`assets/ladeclips/`, 960×540, 12 Bilder/s,
-zusammen ~8,5 MB) und groß auf dem Server (1280×720, 30 Bilder/s, ~2 MB je Video). Die großen machen das
+zusammen ~29 MB mit den englischen Fassungen) und groß auf dem Server (1280×720, 30 Bilder/s, ~2 MB je Video). Die großen machen das
 Release nicht größer: Sie liegen im **Pre-Release `vorschauvideos`** auf GitHub (der Launcher lädt nur
 `releases/latest`, nie ein Pre-Release), `tools/server_update.sh` holt sie alle 5 Minuten nach
 `/opt/mongo-party/vorschau/`, und der Dienst `mongo-party-vorschau` gibt sie per HTTP auf **TCP-Port 7777**
@@ -275,12 +275,16 @@ Sicherheit:
    ls -l /opt/mongo-party/vorschau/
    curl -sI http://<server>:7777/vorschau/vorschau.json    # von außen: 200
    ```
-5. Erst wenn das klappt, die kleinen Clips aus dem Release nehmen (spart ~8,5 MB), committen, Release:
+5. Erst wenn das klappt, die kleinen Clips aus dem Release nehmen (spart ~29 MB), committen, Release:
    ```bash
    tools/vorschau_im_release.sh aus
    ```
    Wer dann noch kein Video im Cache hat (erster Start, Server nicht erreichbar), sieht bis zum ersten
    Beitritt das Menübild statt eines Clips. Zurück: `tools/vorschau_im_release.sh an`.
+
+**Sprachen:** Ein Video mit lesbarem Text braucht je Sprache eine Fassung (`fast_typers_en.ogv`, aufnehmen mit `SPRACHE=en`), sonst sehen
+englische Spieler dort die deutsche: Ein Servervideo geht dem Clip im Spiel vor. Wo der Clip im Spiel ohne Text auskommt, auch das Servervideo mit
+`OHNE_TEXT=1` aufnehmen ([sprachen.md](sprachen.md#bilder-und-filme)).
 
 **Ein Video herausnehmen:** `tools/vorschau_veroeffentlichen.sh --entfernen sumo_ring`.
 

@@ -3,7 +3,7 @@
 # (docs/release.md, „Vorschauvideos vom Server“).
 #
 #   tools/vorschau_im_release.sh status    zeigt den Stand
-#   tools/vorschau_im_release.sh aus       Clips nicht mehr exportieren (Release ~8,5 MB kleiner)
+#   tools/vorschau_im_release.sh aus       Clips nicht mehr exportieren (Release ~29 MB kleiner)
 #   tools/vorschau_im_release.sh an        wieder exportieren
 #
 # Erst „aus“, wenn Joshs Server die Vorschauvideos ausliefert (tools/server_update.sh --install und
