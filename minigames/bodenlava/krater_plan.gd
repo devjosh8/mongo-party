@@ -23,6 +23,12 @@ const MAX_PATHS := 9
 const CHOICES := 4
 ## So viel Luft braucht ein Block über und unter sich
 const HEADROOM := 4.2
+## Startplätze auf dem Kraterboden: möglichst so weit von der Mitte, sonst der erste freie Schritt davon weg (m)
+const START_DISTANCE := 9.0
+const START_STEPS: Array[float] = [0.0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5, 2.0, -2.0, 3.0, -3.0, 4.0, -4.0, 5.0, 6.0]
+## So weit bleibt ein Startplatz vom Rand der Blöcke darüber weg, und ein seitlich verschobener von den anderen Spielern
+const START_MARGIN := 0.6
+const START_GAP := 1.5
 
 ## { pos (Mitte der Oberseite in Ruhe), size, kind ("static"/"move"/"crumble"), level, axis, amp, period, phase }
 var blocks: Array[Dictionary] = []
@@ -89,6 +95,61 @@ func under(at: Vector3, clock: float, slack := 0.2) -> int:
 			if absf(at.y - spot.y) < 0.35 and absf(at.x - spot.x) < size.x / 2.0 + slack and absf(at.z - spot.z) < size.y / 2.0 + slack:
 				return index
 	return -1
+
+
+## Startplätze auf dem Kraterboden, gleichmäßig im Kreis und nie unter einem niedrigen Block. Ist eine Richtung von innen
+## bis außen zugebaut, rückt der Spieler zur Seite, auf den freien Platz, der seinem eigentlichen am nächsten liegt.
+func start_places(count: int) -> Array[Vector3]:
+	var places: Array[Vector3] = []
+	var taken: Array[Vector3] = []
+	var shut: Array[int] = []
+	for i in count:
+		var dir := _direction(TAU * i / count)
+		var spot := dir * START_DISTANCE
+		var step := START_STEPS.find_custom(func(s: float) -> bool: return _is_open(dir * (START_DISTANCE + s)))
+		if step >= 0:
+			spot = dir * (START_DISTANCE + START_STEPS[step])
+			taken.append(spot)
+		else:
+			shut.append(i)
+		places.append(spot)
+	for i in shut: # erst jetzt, damit niemand auf dem Platz eines anderen landet
+		places[i] = _start_beside(TAU * i / count, taken)
+		taken.append(places[i])
+	for i in count:
+		places[i].y = 0.05
+	return places
+
+
+func _start_beside(angle: float, taken: Array[Vector3]) -> Vector3:
+	var wanted := _direction(angle) * START_DISTANCE
+	var best := Vector3.INF
+	for turn in range(1, 61): # in Schritten von 3 Grad nach beiden Seiten
+		for side: float in [1.0, -1.0]:
+			var dir := _direction(angle + side * turn * TAU / 120.0)
+			for step in START_STEPS:
+				var spot := dir * (START_DISTANCE + step)
+				# deutlich näher, nicht nur um einen Rundungsfehler: Bei Gleichstand wählen sonst zwei Rechner verschieden
+				if spot.distance_to(wanted) < best.distance_to(wanted) - 0.01 and _is_open(spot) \
+						and taken.all(func(other: Vector3) -> bool: return other.distance_to(spot) >= START_GAP):
+					best = spot
+	# Immer gefunden: Selbst lauter größte Blöcke der Ebenen 1 und 2 und alle Spieler füllen den Ring von 5 bis 15 m nicht
+	assert(best.is_finite(), "Kein freier Startplatz")
+	return best
+
+
+static func _direction(angle: float) -> Vector3:
+	return Vector3(cos(angle), 0, sin(angle))
+
+
+## Kann hier auf dem Kraterboden jemand stehen? Nur die Ebenen 1 und 2 hängen so tief, dass man anstößt.
+func _is_open(spot: Vector3) -> bool:
+	for index in levels[1] + levels[2]:
+		var b: Dictionary = blocks[index]
+		var size: Vector2 = b["size"]
+		if absf(b["pos"].x - spot.x) < size.x / 2.0 + START_MARGIN and absf(b["pos"].z - spot.z) < size.y / 2.0 + START_MARGIN:
+			return false
+	return true
 
 
 # --- Erzeugung ---------------------------------------------------------------------------------

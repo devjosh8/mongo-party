@@ -5,6 +5,7 @@ extends Node
 ## erlaubten Sprung und ganze Aufstiege mit echter Physik, dass die Lava jeden Stehenden einholt (Gegenprobe: die alte
 ## tat es nicht) und nie zu schnell steigt, dazu Einbrechen, Stampfen, Brocken, Geysir, Wertung, Weggang, einen Client
 ## mit verspäteten Meldungen und dass jede Runde endet. Endet mit 0 (alles gut) oder 1.
+## Startplätze über mehr Saaten: SAATEN=0-1000 NUR=start_places
 ## Testlauf-Zeit: 900   (rund 330 s reine Rechenzeit auf vollem Rechner; 400 s Wanduhr reichten dann nicht)
 
 const MinigameRegistry := preload("res://core/minigame_registry.gd")
@@ -20,6 +21,9 @@ var _failed := 0
 var _checks := 0
 var _done := 0
 var _rankings: Array = []
+## Startplätze: geprüfte Krater und Plätze, seitlich verschobene, deren weiteste Verschiebung, kleinster Abstand zweier Spieler,
+## kürzester und längster Weg zum ersten Block (normal und verschoben)
+var _starts := { "seeds": 0, "places": 0, "aside": 0, "farthest": 0.0, "min_gap": INF, "way": Vector2(INF, 0), "way_aside": Vector2(INF, 0) }
 
 
 func _ready() -> void:
@@ -27,7 +31,7 @@ func _ready() -> void:
 	NetworkManager._joined = true
 	GameManager.set_process(false)
 	await get_tree().process_frame
-	var tests: Array[Callable] = [_test_info, _test_plans, _test_same_plan, _test_lava_rate, _test_lava_catches, _test_hardest_jump, _test_climb,
+	var tests: Array[Callable] = [_test_info, _test_plans, _test_same_plan, _test_start_figures, _test_start_places, _test_lava_rate, _test_lava_catches, _test_hardest_jump, _test_climb,
 			_test_standing, _test_stomp, _test_stomp_refused, _test_boulder, _test_boulder_team, _test_geyser, _test_no_geyser, _test_pursued, _test_burnt,
 			_test_time_up, _test_tie, _test_alone, _test_teams, _test_leaver, _test_force_finish, _test_client, _test_bots]
 	var only := OS.get_environment("NUR") # zum Entwickeln: nur Prüfungen, deren Name das enthält
@@ -150,6 +154,7 @@ func _test_plans() -> void:
 						and absf(o["pos"].z - b["pos"].z) < (o["size"].y + b["size"].y) / 2.0:
 					bad = "Block %d hängt dicht über %d" % [other, index]
 		_check(bad == "", "Saat %d: %s" % [round_seed, bad])
+		_check_starts(plan, round_seed * 7919 + 3)
 	_check(lone < blocks * 0.3, "%d von %d Blöcken haben nur einen Ausweg" % [lone, blocks])
 	var hard: Array = kinds.map(func(k: Dictionary) -> float: return float(k["move"] + k["crumble"]) / (k["static"] + k["move"] + k["crumble"]))
 	_check(hard[1] > hard[0] * 1.8 and hard[1] < 0.7, "Schwere Blöcke unten %.2f, oben %.2f" % hard)
@@ -167,6 +172,76 @@ func _test_same_plan() -> void:
 	for round_seed in 20:
 		seen[var_to_str(Plan.new(round_seed).blocks.slice(0, 30))] = true
 	_check(seen.size() == 20, "Nur %d verschiedene Krater aus 20 Saaten" % seen.size())
+
+
+## Saaten, in denen bei 12 Spielern eine Richtung ganz zugebaut ist: Früher steckte dort einer in einem Block fest.
+func _test_start_figures() -> void:
+	for round_seed: int in [1069858535, 55, 78]:
+		var game := _start(12, [], round_seed)
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		for id in game.players:
+			var avatar := game._avatars.get_avatar(id)
+			var collision: CollisionShape3D = avatar.find_children("*", "CollisionShape3D", true, false)[0]
+			var body := PhysicsShapeQueryParameters3D.new()
+			body.shape = collision.shape
+			body.transform = collision.global_transform.translated(Vector3.UP * 0.05) # nicht den Boden berühren
+			body.collision_mask = 1
+			_check(game.get_world_3d().direct_space_state.intersect_shape(body).is_empty(),
+					"Saat %d: Spieler %d steckt bei %s in einem Block" % [round_seed, id, avatar.global_position])
+		game.free()
+
+
+## Dasselbe rechnerisch, auch für die Krater aus _test_plans und auf Wunsch für viele weitere Saaten
+func _test_start_places() -> void:
+	for round_seed: int in [1069858535, 55, 78]:
+		var plan := Plan.new(round_seed)
+		_check_starts(plan, round_seed)
+		_check(plan.start_places(12) == Plan.new(round_seed).start_places(12), "Saat %d: anderer Rechner, andere Startplätze" % round_seed)
+	_check(_starts["aside"] >= 3, "Keine Saat mit zugebauter Richtung, der Test prüft nichts")
+	var more := OS.get_environment("SAATEN").split("-", false)
+	if more.size() == 2:
+		for round_seed in range(more[0].to_int(), more[1].to_int()):
+			_check_starts(Plan.new(round_seed), round_seed)
+	print("Startplätze: ", _starts)
+
+
+## Für jede Spielerzahl: niemand unter einem niedrigen Block, alle auf dem Boden, im selben Ring und mit Abstand.
+func _check_starts(plan: Plan, round_seed: int) -> void:
+	_starts["seeds"] += 1
+	for count in range(1, 13):
+		var spots := plan.start_places(count)
+		var bad := "" if spots.size() == count else "%d Plätze" % spots.size()
+		for i in spots.size():
+			var spot := spots[i]
+			var wanted := Vector3(cos(TAU * i / count), 0, sin(TAU * i / count)) * 9.0
+			var entry := INF # Weg zum nächsten Block der ersten Ebene
+			for index in plan.blocks.size():
+				var b: Dictionary = plan.blocks[index]
+				if b["level"] > 6:
+					break
+				var gap := Vector2(maxf(0.0, absf(b["pos"].x - spot.x) - b["size"].x / 2.0), maxf(0.0, absf(b["pos"].z - spot.z) - b["size"].y / 2.0)).length()
+				if b["level"] == 1:
+					entry = minf(entry, gap)
+				if gap < 0.35 + b["amp"] and b["pos"].y - Plan.THICKNESS < 2.0: # Figur: 0,35 m Radius, 1,85 m hoch
+					bad = "Platz %d liegt unter Block %d" % [i, index]
+			if absf(spot.y - 0.05) > 0.001: # die Lava beginnt bei -1,8 m
+				bad = "Platz %d liegt auf Höhe %.2f" % [i, spot.y]
+			var out := Vector2(spot.x, spot.z).length()
+			if out < 4.99 or out > 15.01:
+				bad = "Platz %d liegt %.1f m von der Mitte" % [i, out]
+			for j in i:
+				_starts["min_gap"] = minf(_starts["min_gap"], spot.distance_to(spots[j]))
+				if spot.distance_to(spots[j]) < 1.49:
+					bad = "Plätze %d und %d liegen zu dicht" % [j, i]
+			var aside := absf(Vector2(wanted.x, wanted.z).angle_to(Vector2(spot.x, spot.z))) > 0.001
+			var way: String = "way_aside" if aside else "way"
+			_starts["places"] += 1
+			_starts[way] = Vector2(minf(_starts[way].x, entry), maxf(_starts[way].y, entry))
+			if aside:
+				_starts["aside"] += 1
+				_starts["farthest"] = maxf(_starts["farthest"], Vector2(spot.x - wanted.x, spot.z - wanted.z).length())
+		_check(bad == "", "Saat %d, %d Spieler: %s" % [round_seed, count, bad])
 
 
 # --- Lava ----------------------------------------------------------------------------------------------

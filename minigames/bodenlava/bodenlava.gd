@@ -115,11 +115,9 @@ func setup(p_players: Array[int], _p_teams: Array) -> void:
 	if has_mutation(BLACKOUT) and not NetworkManager.is_dedicated_server():
 		_lights_out()
 	_alive = p_players.duplicate()
-	var positions: Array[Vector3] = []
+	var positions := _plan.start_places(p_players.size())
 	var facings: Array[float] = []
-	for i in p_players.size():
-		var pos := _free_start(TAU * i / p_players.size())
-		positions.append(pos)
+	for pos in positions:
 		facings.append(atan2(pos.x, pos.z))
 	_avatars.spawn(p_players, positions, facings)
 	for id in p_players:
@@ -164,23 +162,6 @@ func _lights_out() -> void:
 	_lava_light.light_energy = 7.0
 	_lava_light.omni_range = 30.0
 	(_lava.material_override as ShaderMaterial).set_shader_parameter("glow_energy", 3.4)
-
-
-## Startplatz in dieser Richtung: möglichst 9 m von der Mitte, aber nicht unter einem Block.
-func _free_start(angle: float) -> Vector3:
-	var dir := Vector3(cos(angle), 0, sin(angle))
-	for step: float in [0.0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5, 2.0, -2.0, 3.0, -3.0, 4.0, -4.0, 5.0, 6.0]:
-		var pos := dir * (9.0 + step)
-		var free := true
-		for index in _plan.levels[1] + _plan.levels[2]:
-			var b: Dictionary = _plan.blocks[index]
-			var size: Vector2 = b["size"]
-			if absf(b["pos"].x - pos.x) < size.x / 2.0 + 0.6 and absf(b["pos"].z - pos.z) < size.y / 2.0 + 0.6:
-				free = false
-				break
-		if free:
-			return pos + Vector3(0, 0.05, 0)
-	return dir * 9.0 + Vector3(0, 0.05, 0)
 
 
 func start() -> void:
